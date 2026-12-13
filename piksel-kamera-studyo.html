@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PikselKamera | Canlı Kamera Filtresi & ASCII Sanat Stüdyosu</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 20px 14px;
+        }
+
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .brand h1 {
+            font-size: 1.85rem;
+            background: linear-gradient(90deg, #22c55e, #38bdf8, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand p {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .privacy-badge {
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #86efac;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .toolbar {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn:hover {
+            background: #334155;
+        }
+
+        .btn.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn-primary {
+            background: #22c55e;
+            border-color: #4ade80;
+            color: #052e16;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #4ade80;
+        }
+
+        .btn-capture {
+            background: #a855f7;
+            border-color: #c084fc;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .btn-capture:hover {
+            background: #9333ea;
+        }
+
+        .controls-right {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .slider-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f172a;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        .slider-box input {
+            width: 85px;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .stage-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            min-height: 440px;
+            background: #020617;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            display: block;
+            border-radius: 12px;
+        }
+
+        .placeholder-box {
+            text-align: center;
+            padding: 36px 20px;
+            max-width: 460px;
+        }
+
+        .placeholder-box h2 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #f1f5f9;
+        }
+
+        .placeholder-box p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        video, #hiddenCanvas {
+            display: none;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.8rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <h1>PikselKamera — Canlı Kamera Filtresi & ASCII Sanat Stüdyosu</h1>
+                <p>Gerçek zamanlı piksel manipülasyonu: Matrix ASCII, Piksel Sanat, Termal Görüş ve Negatif Efektler</p>
+            </div>
+            <div class="privacy-badge">🔒 %100 Tarayıcı İçi İşleme (Sunucuya Veri Gönderilmez)</div>
+        </header>
+
+        <div class="toolbar">
+            <div class="filter-buttons">
+                <button class="btn active" data-mode="matrix">🟩 Matrix ASCII</button>
+                <button class="btn" data-mode="color-ascii">🌈 Renkli ASCII</button>
+                <button class="btn" data-mode="pixel">👾 Piksel Sanat (8-Bit)</button>
+                <button class="btn" data-mode="thermal">🔥 Termal Kamera</button>
+                <button class="btn" data-mode="edge">✏️ Çizgi Roman / Kenar</button>
+                <button class="btn" data-mode="normal">📷 Orijinal Ayna</button>
+            </div>
+
+            <div class="controls-right">
+                <div class="slider-box">
+                    <label for="density">Detay</label>
+                    <input type="range" id="density" min="4" max="16" value="8">
+                </div>
+                <label class="btn" style="cursor:pointer;">
+                    🖼️ Fotoğraf Yükle
+                    <input type="file" id="imageUpload" accept="image/*" style="display:none;">
+                </label>
+                <button id="snapBtn" class="btn btn-capture">📸 PNG İndir</button>
+            </div>
+        </div>
+
+        <main class="stage-grid">
+            <div class="viewport" id="viewport">
+                <div class="placeholder-box" id="placeholder">
+                    <h2>Canlı Görüntü İşleme Stüdyosuna Hoş Geldiniz</h2>
+                    <p>Kameranızı başlatarak görüntünüzü saniyede 60 kare hızında Matrix kodlarına, piksel sanata veya termal görünüme dönüştürün; isterseniz cihazınızdan bir fotoğraf yükleyip test edin.</p>
+                    <div class="action-row">
+                        <button id="startCamBtn" class="btn btn-primary">🎥 Kamerayı Başlat</button>
+                        <button id="demoModeBtn" class="btn">✨ Canlı Animasyon Demosu</button>
+                    </div>
+                </div>
+                <canvas id="outputCanvas" style="display:none;"></canvas>
+            </div>
+        </main>
+
+        <div class="status-bar">
+            <span id="fpsCounter">Durum: Bekleniyor</span>
+            <span id="resolutionInfo">Çözünürlük: --</span>
+        </div>
+
+        <video id="video" playsinline autoplay muted></video>
+        <canvas id="hiddenCanvas"></canvas>
+
+        <footer>
+            <p>Saf HTML5 Canvas & WebRTC Görüntü İşleme Motoru — Harici Kütüphane Kullanılmamıştır</p>
+        </footer>
+    </div>
+
+    <script>
+        const video = document.getElementById("video");
+        const hiddenCanvas = document.getElementById("hiddenCanvas");
+        const hCtx = hiddenCanvas.getContext("2d", { willReadFrequently: true });
+        const outputCanvas = document.getElementById("outputCanvas");
+        const oCtx = outputCanvas.getContext("2d");
+
+        const placeholder = document.getElementById("placeholder");
+        const startCamBtn = document.getElementById("startCamBtn");
+        const demoModeBtn = document.getElementById("demoModeBtn");
+        const imageUpload = document.getElementById("imageUpload");
+        const snapBtn = document.getElementById("snapBtn");
+        const densitySlider = document.getElementById("density");
+        const fpsCounter = document.getElementById("fpsCounter");
+        const resolutionInfo = document.getElementById("resolutionInfo");
+
+        let currentMode = "matrix";
+        let sourceType = "none"; // "camera", "image", "demo"
+        let uploadedImg = null;
+        let animId = null;
+        let lastFrameTime = performance.now();
+        let frameCount = 0;
+
+        const asciiChars = " .:-=+*#%@";
+
+        function setActiveStage(width, height) {
+            placeholder.style.display = "none";
+            outputCanvas.style.display = "block";
+            outputCanvas.width = width;
+            outputCanvas.height = height;
+            hiddenCanvas.width = width;
+            hiddenCanvas.height = height;
+            resolutionInfo.textContent = `Çözünürlük: ${width} × ${height} px`;
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 800 }, height: { ideal: 600 }, facingMode: "user" },
+                    audio: false
+                });
+                video.srcObject = stream;
+                await video.play();
+                sourceType = "camera";
+                setActiveStage(video.videoWidth || 640, video.videoHeight || 480);
+                if (!animId) renderLoop();
+            } catch (err) {
+                alert("Kamera erişimi reddedildi veya kamera bulunamadı. 'Canlı Animasyon Demosu' veya 'Fotoğraf Yükle' seçeneğini kullanabilirsiniz.");
+            }
+        }
+
+        function startDemo() {
+            sourceType = "demo";
+            setActiveStage(720, 480);
+            if (!animId) renderLoop();
+        }
+
+        imageUpload.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 840;
+                    const scale = img.width > maxW ? maxW / img.width : 1;
+                    uploadedImg = img;
+                    sourceType = "image";
+                    setActiveStage(Math.round(img.width * scale), Math.round(img.height * scale));
+                    if (!animId) renderLoop();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function drawDemoSource(w, h) {
+            const t = performance.now() * 0.002;
+            const grad = hCtx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, "#0f172a");
+            grad.addColorStop(0.5, "#1e3a8a");
+            grad.addColorStop(1, "#090d16");
+            hCtx.fillStyle = grad;
+            hCtx.fillRect(0, 0, w, h);
+
+            for (let i = 0; i < 6; i++) {
+                const x = w / 2 + Math.cos(t + i * 1.1) * (w * 0.28);
+                const y = h / 2 + Math.sin(t * 1.3 + i * 0.9) * (h * 0.25);
+                const r = 55 + Math.sin(t * 2 + i) * 20;
+                const radGrad = hCtx.createRadialGradient(x, y, 5, x, y, r);
+                radGrad.addColorStop(0, "#ffffff");
+                radGrad.addColorStop(0.5, i % 2 === 0 ? "#38bdf8" : "#f43f5e");
+                radGrad.addColorStop(1, "rgba(0,0,0,0)");
+                hCtx.fillStyle = radGrad;
+                hCtx.beginPath();
+                hCtx.arc(x, y, r, 0, Math.PI * 2);
+                hCtx.fill();
+            }
+
+            hCtx.fillStyle = "#ffffff";
+            hCtx.font = "bold 44px sans-serif";
+            hCtx.textAlign = "center";
+            hCtx.fillText("PİKSEL KAMERA", w / 2, h / 2 + 14);
+        }
+
+        function thermalColor(v) {
+            // v: 0..255 parlaklık -> termal renk haritası
+            if (v < 64) return `rgb(0, 0, ${v * 4})`;
+            if (v < 128) return `rgb(${(v - 64) * 4}, 0, 255)`;
+            if (v < 192) return `rgb(255, ${(v - 128) * 4}, ${255 - (v - 128) * 4})`;
+            return `rgb(255, 255, ${(v - 192) * 4})`;
+        }
+
+        function processFrame() {
+            const w = outputCanvas.width;
+            const h = outputCanvas.height;
+
+            if (sourceType === "camera") {
+                hCtx.save();
+                hCtx.scale(-1, 1);
+                hCtx.drawImage(video, -w, 0, w, h);
+                hCtx.restore();
+            } else if (sourceType === "image" && uploadedImg) {
+                hCtx.drawImage(uploadedImg, 0, 0, w, h);
+            } else if (sourceType === "demo") {
+                drawDemoSource(w, h);
+            } else {
+                return;
+            }
+
+            const step = Number(densitySlider.value);
+
+            if (currentMode === "normal") {
+                oCtx.drawImage(hiddenCanvas, 0, 0);
+                return;
+            }
+
+            const imgData = hCtx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+
+            if (currentMode === "matrix" || currentMode === "color-ascii") {
+                oCtx.fillStyle = "#020617";
+                oCtx.fillRect(0, 0, w, h);
+                oCtx.font = `bold ${step + 2}px monospace`;
+                oCtx.textBaseline = "top";
+
+                for (let y = 0; y < h; y += step) {
+                    for (let x = 0; x < w; x += step) {
+                        const idx = (y * w + x) * 4;
+                        const r = data[idx];
+                        const g = data[idx + 1];
+                        const b = data[idx + 2];
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                        const charIdx = Math.floor((lum / 256) * asciiChars.length);
+                        const ch = asciiChars[charIdx] || " ";
+
+                        if (currentMode === "matrix") {
+                            oCtx.fillStyle = `rgb(0, ${Math.min(255, Math.round(lum * 1.25))}, ${Math.round(lum * 0.35)})`;
+                        } else {
+                            oCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                        }
+                        oCtx.fillText(ch, x, y);
+                    }
+                }
+            } else if (currentMode === "pixel" || currentMode === "thermal") {
+                const pSize = Math.max(4, step);
+                for (let y = 0; y < h; y += pSize) {
+                    for (let x = 0; x < w; x += pSize) {
+                        const idx = (y * w + x) * 4;
+                        const r = data[idx];
+                        const g = data[idx + 1];
+                        const b = data[idx + 2];
+
+                        if (currentMode === "pixel") {
+                            oCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                        } else {
+                            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                            oCtx.fillStyle = thermalColor(lum);
+                        }
+                        oCtx.fillRect(x, y, pSize, pSize);
+                    }
+                }
+            } else if (currentMode === "edge") {
+                const outImg = oCtx.createImageData(w, h);
+                const out = outImg.data;
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        const idx = (y * w + x) * 4;
+                        const idxRight = (y * w + (x + 1)) * 4;
+                        const idxDown = ((y + 1) * w + x) * 4;
+
+                        const lum = 0.3 * data[idx] + 0.59 * data[idx + 1] + 0.11 * data[idx + 2];
+                        const lumR = 0.3 * data[idxRight] + 0.59 * data[idxRight + 1] + 0.11 * data[idxRight + 2];
+                        const lumD = 0.3 * data[idxDown] + 0.59 * data[idxDown + 1] + 0.11 * data[idxDown + 2];
+
+                        const diff = Math.abs(lum - lumR) + Math.abs(lum - lumD);
+                        const edgeVal = diff > 26 ? 255 : 0;
+
+                        out[idx] = edgeVal ? 56 : 9;
+                        out[idx + 1] = edgeVal ? 189 : 13;
+                        out[idx + 2] = edgeVal ? 248 : 22;
+                        out[idx + 3] = 255;
+                    }
+                }
+                oCtx.putImageData(outImg, 0, 0);
+            }
+        }
+
+        function renderLoop() {
+            processFrame();
+            frameCount++;
+            const now = performance.now();
+            if (now - lastFrameTime >= 500) {
+                const fps = Math.round((frameCount * 1000) / (now - lastFrameTime));
+                fpsCounter.textContent = `Durum: Aktif (${fps} FPS) • Kaynak: ${
+                    sourceType === "camera" ? "Canlı Kamera" : sourceType === "image" ? "Yüklenen Fotoğraf" : "Canlı Demo"
+                }`;
+                frameCount = 0;
+                lastFrameTime = now;
+            }
+            animId = requestAnimationFrame(renderLoop);
+        }
+
+        document.querySelectorAll(".filter-buttons .btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".filter-buttons .btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentMode = btn.dataset.mode;
+            });
+        });
+
+        startCamBtn.addEventListener("click", startCamera);
+        demoModeBtn.addEventListener("click", startDemo);
+
+        snapBtn.addEventListener("click", () => {
+            if (sourceType === "none") {
+                alert("Önce kamerayı başlatın, bir fotoğraf yükleyin veya canlı demoyu açın.");
+                return;
+            }
+            const link = document.createElement("a");
+            link.download = `piksel-kamera-${currentMode}-${Date.now()}.png`;
+            link.href = outputCanvas.toDataURL("image/png");
+            link.click();
+        });
+    </script>
+</body>
+</html>
